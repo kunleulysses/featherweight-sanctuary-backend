@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { validatePackage } from "../validation/validator.mjs";
+import { supportsPackage, validatePackage } from "../validation/validator.mjs";
 import { safetyLint } from "../validation/safety.mjs";
-import { budgetCheck } from "../services/budgeter.mjs";
+import { checkPackageSize } from "../services/budgeter.mjs";
 import { rewriteTheDream } from "../services/fallback.mjs";
 
 export const router = Router();
@@ -10,7 +10,8 @@ router.post("/validate", async (req, res) => {
   try {
     const { kind, payload } = req.body || {};
     if (!kind || !payload) return res.status(400).json({ ok: false, error: "missing kind/payload" });
-    const budget = budgetCheck({ addTokens: JSON.stringify(payload).length });
+    if (!supportsPackage(kind)) return res.status(400).json({ ok: false, error: "unknown kind" });
+    const budget = checkPackageSize(payload);
     if (!budget.ok) {
       const fallback = rewriteTheDream(kind);
       return res.status(429).json({ ok: false, error: "budget", details: budget, fallback });
@@ -73,11 +74,12 @@ router.post("/quest/propose", async (req, res) => {
 
 // Scene fixture fetch
 import fs from 'fs';
-import path from 'path';
+
 router.get('/scene/fixture/:id', async (req, res) => {
   try {
-    const id = String(req.params.id||'').replace(/[^a-zA-Z0-9_\-]/g,'');
-    const file = path.resolve('./fixtures', `${id}.scene.json`);
+    const id = req.params.id;
+    if (!/^[a-zA-Z0-9_-]+$/.test(id)) return res.status(404).json({ ok: false, error: 'not-found' });
+    const file = new URL(`../../fixtures/${id}.scene.json`, import.meta.url);
     if (!fs.existsSync(file)) return res.status(404).json({ ok:false, error:'not-found' });
     const payload = JSON.parse(fs.readFileSync(file,'utf8'));
     const out = validatePackage('scene', payload);

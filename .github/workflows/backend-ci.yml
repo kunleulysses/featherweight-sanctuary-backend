@@ -1,7 +1,7 @@
 name: backend-ci
 on:
   pull_request:
-    branches: [ main ]
+    branches: [ main, v0-foundations ]
   push:
     branches: [ v0-foundations ]
 jobs:
@@ -14,4 +14,5 @@ jobs:
           node-version: 20
       - run: npm ci
       - run: npm run lint --if-present
-      - run: node scripts/validate-fixtures.mjs
+      - run: npm test
+      - run: npm run validate:fixtures

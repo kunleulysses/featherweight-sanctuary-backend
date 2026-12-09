@@ -1,8 +1,8 @@
 const BLOCKED = [/self\s*-\s*harm/i, /racial\s*slur/i, /suicide/i];
 
-export function safetyLint(kind, payload) {
+export function safetyLint(_kind, payload) {
   try {
-    const blob = JSON.stringify(payload).slice(0, 20000);
+    const blob = JSON.stringify(payload);
     for (const r of BLOCKED) {
       if (r.test(blob)) return { ok: false, rule: r.toString() };
     }
